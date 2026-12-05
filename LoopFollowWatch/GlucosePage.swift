@@ -48,7 +48,7 @@ struct GlucosePage: View {
                 // The arrow hangs off the number's trailing edge so the digits, and the delta under them, stay centered.
                 Text(WatchFormat.glucose(snapshot.glucose, unit: snapshot.unit))
                     .font(.system(size: 56, weight: .black))
-                    .foregroundStyle(WatchFormat.bgColor(snapshot.glucose, lowMgdl: state.lowMgdl, highMgdl: state.highMgdl, colored: state.colorBGText))
+                    .foregroundStyle(WatchFormat.bgColor(snapshot.glucose, lowMgdl: state.lowMgdl, highMgdl: state.highMgdl, unit: snapshot.unit, colored: state.colorBGText))
                     .strikethrough(isStale, pattern: .solid, color: .red)
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
@@ -233,7 +233,7 @@ struct Sparkline: View {
             ForEach(readings, id: \.t) { reading in
                 PointMark(x: .value("Time", reading.date), y: .value("BG", reading.v))
                     .symbolSize(12)
-                    .foregroundStyle(WatchFormat.bgColor(reading.v, lowMgdl: state.lowMgdl, highMgdl: state.highMgdl))
+                    .foregroundStyle(WatchFormat.bgColor(reading.v, lowMgdl: state.lowMgdl, highMgdl: state.highMgdl, unit: state.snapshot?.unit ?? .mgdl))
             }
             ForEach(unreliable, id: \.t) { reading in
                 PointMark(x: .value("Time", reading.date), y: .value("BG", reading.v))
