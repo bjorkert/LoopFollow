@@ -18,7 +18,7 @@
 		FC5A5C3D2497B229009C550E /* Config.xcconfig in Resources */ = {isa = PBXBuildFile; fileRef = FC5A5C3C2497B229009C550E /* Config.xcconfig */; };
 		FCFEEC9E2486E68E00402A7F /* WebKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FCFEEC9D2486E68E00402A7F /* WebKit.framework */; };
 		5D69EE5A57B7707A4CC26B71 /* LoopFollowNotificationService.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 596074433E79A175BE10D73D /* LoopFollowNotificationService.appex */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
-		F40A549AE9AF9E2CAAB5A36F /* LoopFollowIntents.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 8F404C8305D81CAE92438BF8 /* LoopFollowIntents.appex */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		F40A549AE9AF9E2CAAB5A36F /* LoopFollowIntents.appex in Embed ExtensionKit Extensions */ = {isa = PBXBuildFile; fileRef = 8F404C8305D81CAE92438BF8 /* LoopFollowIntents.appex */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		DD57A7C02F70000000000001 /* LoopFollowWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = DD57A7C02F70000000000002 /* LoopFollowWatch.app */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		DD57A7C02F70000000000003 /* LoopFollowWatchWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = DD57A7C02F70000000000004 /* LoopFollowWatchWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		DD57A7C02F70000000000103 /* ShareClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD57A7C02F70000000000102 /* ShareClient.swift */; };
@@ -78,7 +78,6 @@
 			files = (
 				37A4BDE82F5B6B4C00EEB289 /* LoopFollowLAExtensionExtension.appex in Embed Foundation Extensions */,
 				5D69EE5A57B7707A4CC26B71 /* LoopFollowNotificationService.appex in Embed Foundation Extensions */,
-				F40A549AE9AF9E2CAAB5A36F /* LoopFollowIntents.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -103,6 +102,17 @@
 				DD57A7C02F70000000000003 /* LoopFollowWatchWidgets.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B7E1C2A42F7A000000000001 /* Embed ExtensionKit Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(EXTENSIONS_FOLDER_PATH)";
+			dstSubfolderSpec = 16;
+			files = (
+				F40A549AE9AF9E2CAAB5A36F /* LoopFollowIntents.appex in Embed ExtensionKit Extensions */,
+			);
+			name = "Embed ExtensionKit Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXCopyFilesBuildPhase section */
@@ -487,6 +497,7 @@
 				04DA71CCA0280FA5FA2DF7A6 /* [CP] Embed Pods Frameworks */,
 				DDB0AF532BB1AA0900AFA48B /* Capture Build Details */,
 				37A4BDED2F5B6B4C00EEB289 /* Embed Foundation Extensions */,
+				B7E1C2A42F7A000000000001 /* Embed ExtensionKit Extensions */,
 				DD57A7C02F70000000000009 /* Embed Watch Content */,
 			);
 			buildRules = (
@@ -552,7 +563,7 @@
 			name = LoopFollowIntents;
 			productName = LoopFollowIntents;
 			productReference = 8F404C8305D81CAE92438BF8 /* LoopFollowIntents.appex */;
-			productType = "com.apple.product-type.app-extension";
+			productType = "com.apple.product-type.extensionkit-extension";
 		};
 		DD57A7C02F70000000000006 /* LoopFollowWatch */ = {
 			isa = PBXNativeTarget;

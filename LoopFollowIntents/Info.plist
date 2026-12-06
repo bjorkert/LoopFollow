@@ -20,9 +20,9 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LFAppGroupBaseBundleID</key>
 	<string>com.$(unique_id).LoopFollow$(app_suffix)</string>
-	<key>NSExtension</key>
+	<key>EXAppExtensionAttributes</key>
 	<dict>
-		<key>NSExtensionPointIdentifier</key>
+		<key>EXExtensionPointIdentifier</key>
 		<string>com.apple.appintents-extension</string>
 	</dict>
 </dict>
