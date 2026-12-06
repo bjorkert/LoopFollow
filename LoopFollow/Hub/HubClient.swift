@@ -1030,8 +1030,9 @@ final class HubClient {
         }
     }
 
-    /// Log files to attach to Share Logs: the hub's lines about this device and
-    /// the notification service extension's log from the App Group.
+    /// Log files to attach to Share Logs: the hub's lines about this device, and
+    /// the notification service extension's and the Focus filter's logs from the
+    /// App Group.
     func diagnosticLogFiles() async -> [URL] {
         var files: [URL] = []
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("HubLogs", isDirectory: true)
@@ -1054,6 +1055,9 @@ final class HubClient {
             let extensionLog = group.appendingPathComponent("Library/Logs/lfhub-nse.log")
             let copy = directory.appendingPathComponent("LF Hub notification extension.log")
             if (try? FileManager.default.copyItem(at: extensionLog, to: copy)) != nil { files.append(copy) }
+            let focusLog = group.appendingPathComponent("Library/Logs/lf-focus-filter.log")
+            let focusCopy = directory.appendingPathComponent("LoopFollow focus filter.log")
+            if (try? FileManager.default.copyItem(at: focusLog, to: focusCopy)) != nil { files.append(focusCopy) }
         }
         return files
     }
