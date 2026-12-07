@@ -54,25 +54,27 @@ struct AlarmModeLevelsSection: View {
                     footer: Text("What this alarm does in each mode. An alarm that is off in the current mode waits and fires when a mode change turns it on, if its condition still holds."))
             {
                 ForEach(config.allModes) { mode in
-                    levelPicker(mode.name, icon: mode.icon, modeID: mode.id)
+                    levelPicker(mode.name, mode: mode, modeID: mode.id)
                 }
             }
         }
     }
 
-    private func levelPicker(_ title: String, icon: String? = nil, modeID: String) -> some View {
-        HStack {
-            if let icon {
-                Label(title, systemImage: icon)
+    private func levelPicker(_ title: String, mode: AlarmMode? = nil, modeID: String) -> some View {
+        Picker(selection: binding(modeID)) {
+            ForEach(levels, id: \.self) { level in
+                Text(level.displayName).tag(level)
+            }
+        } label: {
+            if let mode {
+                HStack(spacing: 12) {
+                    SettingsIcon(symbol: mode.filledIcon, color: mode.tint)
+                    Text(title)
+                }
             } else {
                 Text(title)
             }
-            Spacer()
-            Picker("", selection: binding(modeID)) {
-                ForEach(levels, id: \.self) { level in
-                    Text(level.displayName).tag(level)
-                }
-            }
         }
+        .tint(.secondary)
     }
 }

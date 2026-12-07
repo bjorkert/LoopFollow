@@ -205,12 +205,27 @@ final class AlarmModeMonitor: ObservableObject {
     /// The hub's mode by name, since the hub's mode last changed; a hub that does not
     /// tell gives the time of the last report.
     static func hubModeLine(_ hubMode: HubClient.Status.Mode, config: AlarmConfiguration, calendar: Calendar = .current) -> String {
+        let (name, since) = hubModeParts(hubMode, config: config, calendar: calendar)
+        return since.map { "LF Hub has: \(name), since \($0)" } ?? "LF Hub has: \(name)"
+    }
+
+    /// "Night · 13:08" for a Settings row, while the hub takes alarm modes.
+    func hubModeSummary(_ config: AlarmConfiguration) -> String? {
+        guard HubClient.shared.isConnected, HubClient.shared.offers("modes"), let hubMode else { return nil }
+        let (name, since) = Self.hubModeParts(hubMode, config: config)
+        return since.map { "\(name) · \($0)" } ?? name
+    }
+
+    /// The name of the mode the hub uses and when it took it.
+    static func hubModeParts(_ hubMode: HubClient.Status.Mode, config: AlarmConfiguration,
+                             calendar: Calendar = .current) -> (name: String, since: String?)
+    {
         let id = hubMode.effective ?? hubMode.id ?? AlarmMode.defaultID
         let name = config.mode(withID: id)?.name ?? id
-        guard let since = hubMode.since ?? hubMode.reportedAt ?? hubMode.receivedAt else { return "LF Hub has: \(name)" }
+        guard let since = hubMode.since ?? hubMode.reportedAt ?? hubMode.receivedAt else { return (name, nil) }
         let format: Date.FormatStyle = calendar.isDateInToday(since)
             ? .dateTime.hour().minute() : .dateTime.weekday(.abbreviated).hour().minute()
-        return "LF Hub has: \(name), since \(since.formatted(format))"
+        return (name, since.formatted(format))
     }
 
     /// LF Hub has held another mode than this phone for more than two minutes.

@@ -9,6 +9,7 @@ struct AlarmSettingsView: View {
     @ObservedObject private var hubInfo = HubClient.shared.hubInfo
     @ObservedObject private var backgroundRefreshType = Storage.shared.backgroundRefreshType
     @State private var pendingSource: AlarmModeSource?
+    @State private var showingFocusSetup = false
 
     /// Helper to bind an optional Date? into a non‑optional Date for DatePicker
     private func optDateBinding(_ b: Binding<Date?>) -> Binding<Date> {
@@ -199,6 +200,7 @@ struct AlarmSettingsView: View {
                 ? "Your day settings become the Default mode and your night settings the Night mode. Until a Focus selects Night, Default applies at all hours, also at night. Then add LoopFollow's filter to your Sleep Focus and choose Night."
                 : "Alarms will follow the day and night times again: your Default settings by day and your Night settings by night. Alarms that are off in both Default and Night become active at all hours. Other modes are kept but not used.")
         }
+        .sheet(isPresented: $showingFocusSetup) { FocusSetupSheet() }
         .onAppear { modeMonitor.refresh() }
     }
 
@@ -243,49 +245,72 @@ struct AlarmSettingsView: View {
 
     @ViewBuilder private var alarmTimesFooter: some View {
         if let reason = AlarmModeMonitor.focusUnavailableReason, !cfgStore.value.usesFocus {
-            Text("Day & Night uses the day and night times below. \(reason)")
-        } else if cfgStore.value.usesFocus {
-            Text("An iOS Focus with LoopFollow's filter selects the alarm mode. LoopFollow is not a medical device. Talk to your care team about how you use alarms.")
+            Text(reason)
         } else {
-            Text("Day & Night uses the day and night times below. Focus lets an iOS Focus, such as Sleep, select an alarm mode.")
+            Text("A Focus can switch LoopFollow to another alarm mode.")
         }
     }
 
-    private var currentModeText: String {
+    private var currentMode: AlarmMode {
         let config = cfgStore.value
-        let id = config.resolvedModeID(modeMonitor.focusModeID)
-        let name = config.mode(withID: id)?.name ?? "Default"
-        if let focusID = modeMonitor.focusModeID, focusID == id {
-            return "\(name), set by an iOS Focus"
+        return config.mode(withID: config.resolvedModeID(modeMonitor.focusModeID)) ?? .builtInDefault
+    }
+
+    /// The Focus filter names a mode that no longer exists.
+    private var focusPointsToDeletedMode: Bool {
+        guard let id = modeMonitor.focusModeID else { return false }
+        return cfgStore.value.mode(withID: id) == nil
+    }
+
+    @ViewBuilder private var focusFooter: some View {
+        let differs = modeMonitor.hubModeSummary(cfgStore.value) != nil && modeMonitor.hubModeDiffers(cfgStore.value)
+        if focusPointsToDeletedMode || differs {
+            VStack(alignment: .leading, spacing: 4) {
+                if focusPointsToDeletedMode {
+                    Text("A Focus points to an alarm mode that no longer exists. Alarms follow Default.")
+                }
+                if differs {
+                    Text("LF Hub has another alarm mode than this phone. It updates when the phone reports its mode.")
+                }
+            }
         }
-        if modeMonitor.focusModeID != nil {
-            return "\(name). A Focus points to an alarm mode that no longer exists."
-        }
-        return "\(name), no Focus with a LoopFollow alarm mode is on"
     }
 
     @ViewBuilder private var focusSections: some View {
         if AlarmModeMonitor.hubLacksModes(cfgStore.value) {
             Section {
-                Label(AlarmModeMonitor.hubLacksModesWarning, systemImage: "exclamationmark.triangle")
-                    .foregroundColor(.orange)
-            }
-        }
-        Section(header: Text("Current Mode")) {
-            Text(currentModeText)
-            if let line = modeMonitor.hubModeLine(cfgStore.value) {
-                Text(line)
-                if modeMonitor.hubModeDiffers(cfgStore.value) {
-                    Label("LF Hub has another alarm mode than this phone.", systemImage: "exclamationmark.triangle")
-                        .foregroundColor(.orange)
+                Label {
+                    Text(AlarmModeMonitor.hubLacksModesWarning)
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.orange)
                 }
             }
-            NavigationLink("Modes") { AlarmModesView() }
         }
-        Section(header: Text("Set Up a Focus")) {
-            Text("1. Open iOS Settings → Focus and choose a Focus, such as Sleep.")
-            Text("2. Under Focus Filters, tap Add Filter and choose LoopFollow.")
-            Text("3. Choose the alarm mode for that Focus.")
+        Section(footer: focusFooter) {
+            SettingsValueRow(symbol: currentMode.filledIcon, color: currentMode.tint,
+                             title: "Current Mode", value: currentMode.name)
+            if let hub = modeMonitor.hubModeSummary(cfgStore.value) {
+                SettingsValueRow(symbol: "server.rack", color: .blue, title: "LF Hub", value: hub,
+                                 warning: modeMonitor.hubModeDiffers(cfgStore.value))
+            }
+            NavigationLink {
+                AlarmModesView()
+            } label: {
+                SettingsValueRow(symbol: "square.stack.3d.up.fill", color: .purple, title: "Modes",
+                                 value: "\(cfgStore.value.allModes.count)")
+            }
+        }
+        Section {
+            Button {
+                showingFocusSetup = true
+            } label: {
+                HStack(spacing: 12) {
+                    SettingsIcon(symbol: "moon.fill", color: .indigo)
+                    Text("Add to a Focus…")
+                }
+            }
+            .tint(.primary)
         }
     }
 

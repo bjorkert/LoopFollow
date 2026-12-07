@@ -346,6 +346,12 @@ enum AlarmModeEditing {
         return mode
     }
 
+    /// A mode name without surrounding whitespace; nil when empty.
+    static func trimmedName(_ text: String) -> String? {
+        let name = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return name.isEmpty ? nil : name
+    }
+
     static func renameMode(_ id: String, to name: String, config: inout AlarmConfiguration) {
         var modes = config.allModes
         guard let index = modes.firstIndex(where: { $0.id == id }) else { return }

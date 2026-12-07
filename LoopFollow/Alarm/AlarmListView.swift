@@ -79,8 +79,12 @@ struct AlarmListView: View {
         List {
             if AlarmModeMonitor.hubLacksModes(cfgStore.value) {
                 Section {
-                    Label(AlarmModeMonitor.hubLacksModesWarning, systemImage: "exclamationmark.triangle")
-                        .foregroundColor(.orange)
+                    Label {
+                        Text(AlarmModeMonitor.hubLacksModesWarning)
+                    } icon: {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.orange)
+                    }
                 }
             }
 
@@ -175,7 +179,7 @@ struct AlarmListView: View {
 
                     if let mode = AlarmModeEditing.waitingMode(of: alarm, config: cfgStore.value, focusModeID: modeMonitor.focusModeID) {
                         HStack(spacing: 4) {
-                            Image(systemName: "hourglass")
+                            Image(systemName: mode.filledIcon)
                                 .font(.caption2)
                             Text("Waiting: not active in \(mode.name)")
                                 .font(.caption)
