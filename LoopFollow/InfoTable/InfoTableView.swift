@@ -132,9 +132,10 @@ struct InfoTableView: View {
     }
 
     private func valueView(_ row: Row, _ displayValue: String) -> some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 3) {
             if let symbol = row.symbol {
                 Image(systemName: symbol)
+                    .imageScale(.small)
                     .foregroundStyle(row.symbolColor ?? .primary)
             }
             Text(displayValue)
@@ -153,6 +154,16 @@ struct InfoTableView: View {
                 Text(row.name)
                 Spacer()
                 valueView(row, displayValue)
+            }
+
+            // A row with an icon tries the single line without it next
+            if row.symbol != nil {
+                HStack {
+                    Text(row.name)
+                    Spacer()
+                    Text(displayValue)
+                        .foregroundStyle(row.valueColor ?? .primary)
+                }
             }
 
             // Fallback when the single line won't fit: label over value
