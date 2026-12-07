@@ -12,8 +12,11 @@ struct AlarmModeItem: Codable, Equatable, Identifiable {
 /// The alarm modes, kept in the App Group so the Focus filter extension can list
 /// them. The file has no data protection, so it can be read before the first unlock.
 enum AlarmModeStore {
-    private static var groupID: String? {
-        (Bundle.main.object(forInfoDictionaryKey: "LFAppGroupBaseBundleID") as? String).map { "group.\($0)" }
+    /// The App Group: from the extension's `LFAppGroupBaseBundleID`, or the app's own
+    /// bundle identifier, which is the base.
+    static var groupID: String? {
+        ((Bundle.main.object(forInfoDictionaryKey: "LFAppGroupBaseBundleID") as? String) ?? Bundle.main.bundleIdentifier)
+            .map { "group.\($0)" }
     }
 
     private static var library: URL? {
@@ -54,7 +57,7 @@ enum FocusFilterLog {
     private static let limit = 128 * 1024
 
     private static var url: URL? {
-        guard let groupID = (Bundle.main.object(forInfoDictionaryKey: "LFAppGroupBaseBundleID") as? String).map({ "group.\($0)" }),
+        guard let groupID = AlarmModeStore.groupID,
               let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: groupID)
         else { return nil }
         return container.appendingPathComponent("Library/Logs/\(fileName)")
