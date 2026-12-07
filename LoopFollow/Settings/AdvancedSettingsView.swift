@@ -20,6 +20,10 @@ struct AdvancedSettingsView: View {
                 }
             }
 
+            Section(header: Text("Focus Test")) {
+                NavigationLink("Alarm Modes (Focus test)") { AlarmModesTestView() }
+            }
+
             Section(header: Text("Logging Options")) {
                 Toggle("Debug Log Level", isOn: $viewModel.debugLogLevel)
             }

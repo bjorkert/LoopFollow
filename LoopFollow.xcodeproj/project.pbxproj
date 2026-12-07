@@ -309,6 +309,17 @@
 			path = RemoteShared;
 			sourceTree = "<group>";
 		};
+		F0C05A4ED0000000000000A1 /* FocusShared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+			);
+			explicitFileTypes = {
+			};
+			explicitFolders = (
+			);
+			path = FocusShared;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -419,6 +430,7 @@
 				9555FE45F7FAEFA6142D04CA /* LoopFollow */,
 				BC0FBFD3754955D028EF6631 /* Shared */,
 				63C6AEAB74B2AAFE8858AD73 /* HubShared */,
+				F0C05A4ED0000000000000A1 /* FocusShared */,
 				DD57A7C02F7000000000000F /* LoopFollowWatch */,
 				DD57A7C02F70000000000010 /* LoopFollowWatchWidgets */,
 				DD57A7C02F70000000000011 /* WatchShared */,
@@ -509,6 +521,7 @@
 				DD57A7C02F7000000000001B /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
+				F0C05A4ED0000000000000A1 /* FocusShared */,
 				9555FE45F7FAEFA6142D04CA /* LoopFollow */,
 				BC0FBFD3754955D028EF6631 /* Shared */,
 				63C6AEAB74B2AAFE8858AD73 /* HubShared */,
@@ -558,6 +571,7 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
+				F0C05A4ED0000000000000A1 /* FocusShared */,
 				DC53238054212A8B34EC75E2 /* LoopFollowIntents */,
 			);
 			name = LoopFollowIntents;
