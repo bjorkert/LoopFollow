@@ -3,6 +3,7 @@
 
 import Combine
 import Foundation
+import SwiftUI
 import UIKit
 
 /// Keeps the Alarm Mode info row current: the Focus mode's name while alarms follow a
@@ -32,7 +33,8 @@ final class AlarmModeInfoUpdater {
     /// Sets the row now and again at the next day or night start.
     func update(now: Date = Date()) {
         let config = Storage.shared.alarmConfiguration.value
-        infoManager?.updateInfoData(type: .alarmMode, value: Self.text(config: config, focusModeID: AlarmModeMonitor.focusModeID, now: now))
+        let shown = Self.display(config: config, focusModeID: AlarmModeMonitor.focusModeID, now: now)
+        infoManager?.updateInfoData(type: .alarmMode, value: shown.text, symbol: shown.symbol, symbolColor: shown.color)
         boundaryTimer?.invalidate()
         boundaryTimer = nil
         guard !config.usesFocus else { return }
@@ -43,10 +45,17 @@ final class AlarmModeInfoUpdater {
     }
 
     static func text(config: AlarmConfiguration, focusModeID: String?, now: Date) -> String {
+        display(config: config, focusModeID: focusModeID, now: now).text
+    }
+
+    /// The row's text and icon: the Focus mode's name, icon and color, else Day with a
+    /// sun or Night with a moon.
+    static func display(config: AlarmConfiguration, focusModeID: String?, now: Date) -> (text: String, symbol: String, color: Color) {
         if config.usesFocus {
-            return config.mode(withID: config.resolvedModeID(focusModeID))?.name ?? AlarmMode.builtInDefault.name
+            let mode = config.mode(withID: config.resolvedModeID(focusModeID)) ?? .builtInDefault
+            return (mode.name, mode.filledIcon, mode.tint)
         }
-        return config.isNight(at: now) ? "Night" : "Day"
+        return config.isNight(at: now) ? ("Night", "moon.fill", .indigo) : ("Day", "sun.max.fill", .yellow)
     }
 }
 
