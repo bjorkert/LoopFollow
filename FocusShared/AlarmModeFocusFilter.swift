@@ -54,7 +54,9 @@ struct AlarmModeFocusFilter: SetFocusFilterIntent {
         FocusFilterLog.write("perform mode=\(modeText) \(FocusFilterLog.process) groupDefaults=\(AlarmModeStore.defaults == nil ? "unavailable" : "ok") hubURL=\(hubURL == nil ? "none" : "set")")
 
         var hubResult = "no hub"
-        if let hubURL, let url = URL(string: hubURL)?.appendingPathComponent("status") {
+        if AlarmModeReporter.modeToken != nil {
+            hubResult = await AlarmModeReporter.report(modeID: mode?.id, reportedAt: started)
+        } else if let hubURL, let url = URL(string: hubURL)?.appendingPathComponent("status") {
             var request = URLRequest(url: url, timeoutInterval: 15)
             request.cachePolicy = .reloadIgnoringLocalCacheData
             do {

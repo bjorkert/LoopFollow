@@ -1218,11 +1218,13 @@ final class HubClient {
     }
 
     /// The hub's address in the App Group while connected, for the notification
-    /// service extension's delivery receipts; removed when not connected.
+    /// service extension's delivery receipts; removed when not connected. A change of
+    /// address drops the mode token, which belongs to the hub that issued it.
     private func shareHubURL() {
         let defaults = UserDefaults(suiteName: AppGroupID.current())
         let url = isConnected ? Storage.shared.hubURL.value : nil
         guard defaults?.string(forKey: HubAppGroup.hubURLKey) != url else { return }
+        defaults?.removeObject(forKey: AlarmModeReporter.modeTokenKey)
         if let url {
             defaults?.set(url, forKey: HubAppGroup.hubURLKey)
         } else {
@@ -1280,6 +1282,45 @@ final class HubClient {
         } catch {
             LogManager.shared.log(category: .hub, message: "Hub settings push failed: \(error.localizedDescription)")
             uploadSoon { try await $0.pushHubSettings() }
+        }
+
+        await shareModeToken()
+        await reportFocusMode()
+    }
+
+    /// The mode token in the App Group while connected to a hub that takes alarm mode
+    /// reports, for the Focus filter extension; removed otherwise.
+    private func shareModeToken() async {
+        let defaults = UserDefaults(suiteName: AppGroupID.current())
+        guard offers("modes") else {
+            defaults?.removeObject(forKey: AlarmModeReporter.modeTokenKey)
+            return
+        }
+        guard defaults?.string(forKey: AlarmModeReporter.modeTokenKey) == nil else { return }
+        do {
+            let data = try await send("POST", "/v1/device/modetoken")
+            guard let token = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["token"] as? String else {
+                LogManager.shared.log(category: .hub, message: "Mode token: unexpected answer")
+                return
+            }
+            defaults?.set(token, forKey: AlarmModeReporter.modeTokenKey)
+            LogManager.shared.log(category: .hub, message: "Mode token received")
+        } catch {
+            LogManager.shared.log(category: .hub, message: "Mode token failed: \(error.localizedDescription)")
+        }
+    }
+
+    /// Reads the Focus filter's mode and reports it, so the hub holds what the phone
+    /// has even when a report from the extension was lost.
+    private func reportFocusMode() async {
+        guard AlarmModeReporter.modeToken != nil else { return }
+        do {
+            let modeID = try await AlarmModeFocusFilter.current.mode?.id
+            let result = await AlarmModeReporter.report(modeID: modeID)
+            FocusFilterLog.write("app \(result)")
+            LogManager.shared.log(category: .hub, message: "Focus mode \(result)")
+        } catch {
+            LogManager.shared.log(category: .hub, message: "Focus mode read failed: \(error.localizedDescription)")
         }
     }
 
