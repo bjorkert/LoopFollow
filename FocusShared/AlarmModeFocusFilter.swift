@@ -3,7 +3,6 @@
 
 import AppIntents
 import Foundation
-import UserNotifications
 
 /// An alarm mode as the Focus filter's parameter.
 struct AlarmModeEntity: AppEntity {
@@ -32,9 +31,9 @@ struct AlarmModeQuery: EntityQuery {
 }
 
 /// LoopFollow's Focus filter. iOS runs `perform()` when a Focus that has the filter
-/// turns on, with the chosen mode, and when it turns off, with the mode unset.
-/// Each run is logged to the App Group, posts a notification, and calls the hub's
-/// status endpoint to show whether the filter reaches the network.
+/// turns on, with the chosen mode, and when it turns off, with the mode unset. Each run
+/// records the mode for the app, reports it to LF Hub while alarms follow a Focus, and
+/// is logged to the App Group.
 struct AlarmModeFocusFilter: SetFocusFilterIntent {
     static let title: LocalizedStringResource = "Set Alarm Mode"
     static let description: IntentDescription? = "Selects the LoopFollow alarm mode while this Focus is on."
@@ -50,34 +49,9 @@ struct AlarmModeFocusFilter: SetFocusFilterIntent {
         let started = Date()
         let known = mode.map { m in AlarmModeStore.load().contains { $0.id == m.id } }
         let modeText = mode.map { "\($0.name) id=\($0.id) known=\(known == true)" } ?? "default"
-        let hubURL = AlarmModeStore.hubURL
-        FocusFilterLog.write("perform mode=\(modeText) \(FocusFilterLog.process) groupDefaults=\(AlarmModeStore.defaults == nil ? "unavailable" : "ok") hubURL=\(hubURL == nil ? "none" : "set")")
-
-        var hubResult = "no hub"
-        if AlarmModeReporter.modeToken != nil {
-            hubResult = await AlarmModeReporter.report(modeID: mode?.id, reportedAt: started)
-        } else if let hubURL, let url = URL(string: hubURL)?.appendingPathComponent("status") {
-            var request = URLRequest(url: url, timeoutInterval: 15)
-            request.cachePolicy = .reloadIgnoringLocalCacheData
-            do {
-                let (_, response) = try await URLSession.shared.data(for: request)
-                let code = (response as? HTTPURLResponse)?.statusCode ?? 0
-                hubResult = "hub \(code) in \(Int(Date().timeIntervalSince(started) * 1000)) ms"
-            } catch {
-                hubResult = "hub error \(error.localizedDescription)"
-            }
-        }
-        FocusFilterLog.write("perform mode=\(modeText) \(hubResult)")
-
-        let content = UNMutableNotificationContent()
-        content.title = "Focus filter ran"
-        content.body = "Mode: \(mode?.name ?? "Default"), \(hubResult)"
-        let request = UNNotificationRequest(identifier: "lf-focus-filter-\(started.timeIntervalSince1970)", content: content, trigger: nil)
-        do {
-            try await UNUserNotificationCenter.current().add(request)
-        } catch {
-            FocusFilterLog.write("notification failed: \(error.localizedDescription)")
-        }
+        FocusFilterLog.write("perform mode=\(modeText) \(FocusFilterLog.process) groupDefaults=\(AlarmModeStore.defaults == nil ? "unavailable" : "ok") hubURL=\(AlarmModeStore.hubURL == nil ? "none" : "set")")
+        let result = await AlarmModeSignal.received(mode?.id, at: started)
+        FocusFilterLog.write("perform mode=\(modeText) \(result) in \(Int(Date().timeIntervalSince(started) * 1000)) ms")
         return .result()
     }
 }
