@@ -351,11 +351,41 @@ struct AlarmModeTests {
         #expect(decoded.alarms[0].playSoundOption == .day)
     }
 
-    @Test("the Focus filter offers every mode except Default")
-    func pickerModes() {
+    @Test("the App Group gets every mode with its icon and color; the Focus filter offers all but Default")
+    func sharedModes() {
         let config = focusConfig(withWeekend: true)
-        #expect(AlarmModeMonitor.pickerModes(config).map(\.id) == [AlarmMode.nightID, Self.weekendID])
-        #expect(AlarmModeMonitor.pickerModes(clockConfig()).isEmpty)
+        let shared = AlarmModeMonitor.sharedModes(config)
+        #expect(shared.map(\.id) == [AlarmMode.defaultID, AlarmMode.nightID, Self.weekendID])
+        #expect(shared[1].icon == "moon.fill")
+        #expect(shared[1].color == "indigo")
+        #expect(shared.filter { !$0.isDefault }.map(\.id) == [AlarmMode.nightID, Self.weekendID])
+        #expect(AlarmModeMonitor.sharedModes(clockConfig()).isEmpty)
+    }
+
+    @Test("the Live Activity reads the App Group under the names the app and the filter write")
+    func sharedNames() {
+        #expect(AlarmModeBadgeStore.fileName == AlarmModeStore.fileName)
+        #expect(AlarmModeBadgeStore.focusModeIDKey == AlarmModeSignal.focusModeIDKey)
+        #expect(AlarmModeBadgeStore.followsFocusKey == AlarmModeSignal.followsFocusKey)
+        #expect(AlarmModeBadgeStore.defaultModeID == AlarmMode.defaultID)
+        #expect(AlarmModeStore.groupID == AppGroupID.current())
+    }
+
+    @Test("the Live Activity's badge is the selected mode's, else Default's, and none from a file without icons")
+    func badgeFromFile() throws {
+        let config = focusConfig(withWeekend: true)
+        let data = try JSONEncoder().encode(AlarmModeMonitor.sharedModes(config))
+        #expect(AlarmModeBadgeStore.badge(for: AlarmMode.nightID, modesFile: data) == AlarmModeBadge(name: "Night", symbol: "moon.fill", color: "indigo"))
+        #expect(AlarmModeBadgeStore.badge(for: nil, modesFile: data)?.name == "Default")
+        #expect(AlarmModeBadgeStore.badge(for: "gone", modesFile: data)?.symbol == "bell.fill")
+        #expect(AlarmModeBadgeStore.badge(for: AlarmMode.nightID, modesFile: Data(#"[{"id":"night","name":"Night"}]"#.utf8)) == nil)
+        #expect(AlarmModeBadgeStore.badge(for: nil, modesFile: Data("garbage".utf8)) == nil)
+    }
+
+    @Test("a mode file written without icons and colors still reads")
+    func oldModeFile() throws {
+        let items = try JSONDecoder().decode([AlarmModeItem].self, from: Data(#"[{"id":"night","name":"Night"}]"#.utf8))
+        #expect(items == [AlarmModeItem(id: "night", name: "Night")])
     }
 
     // MARK: - Lenient decoding

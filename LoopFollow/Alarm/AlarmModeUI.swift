@@ -51,10 +51,22 @@ extension AlarmMode {
     /// The mode's color: the chosen one, else gray for Default, indigo for Night and a fixed color per mode.
     var tint: Color { resolvedColor.color }
 
+    var badge: AlarmModeBadge {
+        AlarmModeBadge(name: name, symbol: filledIcon, color: resolvedColor.rawValue)
+    }
+
     /// The filled variant of the mode's symbol when there is one.
     var filledIcon: String {
         let filled = icon.hasSuffix(".fill") ? icon : icon + ".fill"
         return UIImage(systemName: filled) != nil ? filled : icon
+    }
+}
+
+extension AlarmConfiguration {
+    /// The current mode's badge while alarms follow a Focus; nil in Day & Night.
+    func modeBadge(focusModeID: String?) -> AlarmModeBadge? {
+        guard usesFocus else { return nil }
+        return (mode(withID: resolvedModeID(focusModeID)) ?? .builtInDefault).badge
     }
 }
 

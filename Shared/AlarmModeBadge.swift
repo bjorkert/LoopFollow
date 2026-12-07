@@ -69,14 +69,15 @@ enum AlarmModeBadgeStore {
         guard let defaults = UserDefaults(suiteName: groupID), defaults.bool(forKey: followsFocusKey),
               let library = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: groupID)?
               .appendingPathComponent("Library", isDirectory: true),
-              let data = try? Data(contentsOf: library.appendingPathComponent(fileName)),
-              let entries = try? JSONDecoder().decode([LenientEntry].self, from: data).compactMap(\.entry)
+              let data = try? Data(contentsOf: library.appendingPathComponent(fileName))
         else { return nil }
-        return badge(for: defaults.string(forKey: focusModeIDKey), in: entries)
+        return badge(for: defaults.string(forKey: focusModeIDKey), modesFile: data)
     }
 
-    private static func badge(for modeID: String?, in entries: [Entry]) -> AlarmModeBadge? {
-        guard let entry = entries.first(where: { $0.id == modeID }) ?? entries.first(where: { $0.id == defaultModeID }),
+    /// The badge of `modeID`, or of Default when the file does not hold it.
+    static func badge(for modeID: String?, modesFile data: Data) -> AlarmModeBadge? {
+        guard let entries = (try? JSONDecoder().decode([LenientEntry].self, from: data))?.compactMap(\.entry),
+              let entry = entries.first(where: { $0.id == modeID }) ?? entries.first(where: { $0.id == defaultModeID }),
               let symbol = entry.icon
         else { return nil }
         return AlarmModeBadge(name: entry.name ?? entry.id, symbol: symbol, color: entry.color ?? AlarmModeColor.gray.rawValue)

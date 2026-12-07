@@ -49,8 +49,10 @@ final class AlarmModeMonitor: ObservableObject {
         started = true
         Storage.shared.alarmConfiguration.$value
             .sink { [weak self] config in
-                Self.mirror(config)
+                let wrote = Self.mirror(config)
+                let follows = AlarmModeSignal.followsFocus
                 AlarmModeSignal.followsFocus = config.usesFocus
+                if wrote || follows != config.usesFocus { Self.refreshModeBadges() }
                 self?.refresh(config: config)
             }
             .store(in: &cancellables)
@@ -110,6 +112,7 @@ final class AlarmModeMonitor: ObservableObject {
         LogManager.shared.log(category: .alarm, message: "Focus alarm mode: \(reading.modeID ?? AlarmMode.defaultID)")
         if Storage.shared.alarmConfiguration.value.usesFocus {
             TaskScheduler.shared.rescheduleTask(id: .alarmCheck, to: Date())
+            Self.refreshModeBadges()
         }
     }
 
@@ -253,17 +256,25 @@ final class AlarmModeMonitor: ObservableObject {
         #endif
     }
 
-    /// The modes the filter offers: every configured mode except Default.
-    static func pickerModes(_ config: AlarmConfiguration) -> [AlarmModeItem] {
-        (config.modes ?? []).filter { !$0.isDefault }.map { AlarmModeItem(id: $0.id, name: $0.name) }
+    /// The modes for the App Group, Default included, with their icons and colors.
+    static func sharedModes(_ config: AlarmConfiguration) -> [AlarmModeItem] {
+        guard config.modes != nil else { return [] }
+        return config.allModes.map { AlarmModeItem(id: $0.id, name: $0.name, icon: $0.filledIcon, color: $0.resolvedColor.rawValue) }
     }
 
-    /// Writes the picker's modes once Focus has been chosen; before that the App Group
-    /// file is left as it is.
-    static func mirror(_ config: AlarmConfiguration) {
-        guard config.modes != nil else { return }
-        let items = pickerModes(config)
-        guard AlarmModeStore.load() != items else { return }
+    /// Writes the modes once Focus has been chosen; before that the App Group file is
+    /// left as it is.
+    @discardableResult
+    static func mirror(_ config: AlarmConfiguration) -> Bool {
+        guard config.modes != nil else { return false }
+        let items = sharedModes(config)
+        guard AlarmModeStore.load() != items else { return false }
         AlarmModeStore.save(items)
+        return true
+    }
+
+    /// Redraws the Live Activity and sends the watch a new state, which both show the mode.
+    private static func refreshModeBadges() {
+        LiveActivityManager.shared.refreshFromCurrentState(reason: "alarm-mode")
     }
 }

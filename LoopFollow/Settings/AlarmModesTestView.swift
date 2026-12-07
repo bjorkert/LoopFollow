@@ -8,7 +8,7 @@ import SwiftUI
 /// app's modes without Default, mirrored to the App Group), reads the filter's current
 /// value as the app sees it, and shows the filter log.
 struct AlarmModesTestView: View {
-    @State private var modes: [AlarmModeItem] = AlarmModeStore.load()
+    @State private var modes: [AlarmModeItem] = AlarmModeStore.offered()
     @State private var current = "not read"
     @State private var log = ""
 
@@ -26,7 +26,7 @@ struct AlarmModesTestView: View {
                 }
                 Button("Mirror again") {
                     AlarmModeMonitor.mirror(Storage.shared.alarmConfiguration.value)
-                    modes = AlarmModeStore.load()
+                    modes = AlarmModeStore.offered()
                 }
             }
 

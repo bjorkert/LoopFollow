@@ -20,13 +20,13 @@ struct AlarmModeEntity: AppEntity {
 /// Lists the modes from the App Group. An id that is no longer in the list is not returned.
 struct AlarmModeQuery: EntityQuery {
     func entities(for identifiers: [String]) async throws -> [AlarmModeEntity] {
-        let modes = AlarmModeStore.load()
+        let modes = AlarmModeStore.offered()
         FocusFilterLog.write("query entities(for: \(identifiers)) \(FocusFilterLog.process)")
         return identifiers.compactMap { id in modes.first { $0.id == id }.map { AlarmModeEntity(id: $0.id, name: $0.name) } }
     }
 
     func suggestedEntities() async throws -> [AlarmModeEntity] {
-        AlarmModeStore.load().map { AlarmModeEntity(id: $0.id, name: $0.name) }
+        AlarmModeStore.offered().map { AlarmModeEntity(id: $0.id, name: $0.name) }
     }
 }
 
@@ -47,7 +47,7 @@ struct AlarmModeFocusFilter: SetFocusFilterIntent {
 
     func perform() async throws -> some IntentResult {
         let started = Date()
-        let known = mode.map { m in AlarmModeStore.load().contains { $0.id == m.id } }
+        let known = mode.map { m in AlarmModeStore.offered().contains { $0.id == m.id } }
         let modeText = mode.map { "\($0.name) id=\($0.id) known=\(known == true)" } ?? "default"
         FocusFilterLog.write("perform mode=\(modeText) \(FocusFilterLog.process) groupDefaults=\(AlarmModeStore.defaults == nil ? "unavailable" : "ok") hubURL=\(AlarmModeStore.hubURL == nil ? "none" : "set")")
         let result = await AlarmModeSignal.received(mode?.id, at: started)

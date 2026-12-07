@@ -3,15 +3,23 @@
 
 import Foundation
 
-/// An alarm mode a Focus filter can select.
+/// An alarm mode as kept in the App Group, with the icon and color the Live Activity shows.
 struct AlarmModeItem: Codable, Equatable, Identifiable {
     var id: String
     var name: String
+    var icon: String? = nil
+    var color: String? = nil
+
+    var isDefault: Bool { id == "default" }
 }
 
-/// The alarm modes, kept in the App Group so the Focus filter extension can list
-/// them. The file has no data protection, so it can be read before the first unlock.
+/// The alarm modes, kept in the App Group so the Focus
+/// filter extension can list them and the Live Activity can show the current one. The
+/// file has no data protection, so it can be read before the first unlock.
 enum AlarmModeStore {
+    /// Also read by the Live Activity (`AlarmModeBadgeStore`).
+    static let fileName = "alarm-modes.json"
+
     /// The App Group: from the extension's `LFAppGroupBaseBundleID`, or the app's own
     /// bundle identifier, which is the base.
     static var groupID: String? {
@@ -25,7 +33,7 @@ enum AlarmModeStore {
     }
 
     private static var fileURL: URL? {
-        library?.appendingPathComponent("alarm-modes.json")
+        library?.appendingPathComponent(fileName)
     }
 
     static func load() -> [AlarmModeItem] {
@@ -33,6 +41,11 @@ enum AlarmModeStore {
               let modes = try? JSONDecoder().decode([AlarmModeItem].self, from: data)
         else { return [] }
         return modes
+    }
+
+    /// The modes a Focus filter can select: all but Default.
+    static func offered() -> [AlarmModeItem] {
+        load().filter { !$0.isDefault }
     }
 
     static func save(_ modes: [AlarmModeItem]) {
