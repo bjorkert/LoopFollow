@@ -65,6 +65,7 @@ class MainViewController: UIViewController, UNUserNotificationCenterDelegate {
 
     // Info Table Setup
     var infoManager: InfoManager!
+    private var alarmModeInfo: AlarmModeInfoUpdater?
     var profileManager = ProfileManager.shared
 
     var bgData: [ShareGlucoseData] = []
@@ -158,6 +159,7 @@ class MainViewController: UIViewController, UNUserNotificationCenterDelegate {
         view.backgroundColor = .systemBackground
 
         infoManager = InfoManager()
+        alarmModeInfo = AlarmModeInfoUpdater(infoManager: infoManager)
         WatchSessionManager.shared.observe(infoManager, stats: statsDisplayModel)
 
         let mainView = MainHomeView(
