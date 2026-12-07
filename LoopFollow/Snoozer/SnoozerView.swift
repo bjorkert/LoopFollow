@@ -600,8 +600,9 @@ struct SnoozerView: View {
         let config = cfgStore.value
         if config.usesFocus, let mode = config.mode(withID: config.resolvedModeID(modeMonitor.focusModeID)) {
             HStack(spacing: 4) {
-                Image(systemName: mode.icon)
+                Image(systemName: mode.filledIcon)
                     .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(mode.tint)
                 Text(mode.name)
                     .font(.footnote.weight(.semibold))
                     .lineLimit(1)

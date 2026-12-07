@@ -13,19 +13,43 @@ struct AlarmMode: Codable, Equatable, Identifiable {
     var id: String
     var name: String
     var icon: String
+    /// An `AlarmModeColor` raw value; nil or unknown is the mode's own fixed color.
+    var color: String?
 
     static let builtInDefault = AlarmMode(id: defaultID, name: "Default", icon: "bell")
     static let night = AlarmMode(id: nightID, name: "Night", icon: "moon")
 
+    /// The icons the editor offers, close to those of iOS Focus.
+    static let iconChoices = [
+        "moon.fill", "bed.double.fill", "sun.max.fill", "briefcase.fill", "house.fill",
+        "car.fill", "figure.run", "book.fill", "graduationcap.fill", "gamecontroller.fill",
+        "airplane", "heart.fill", "leaf.fill", "bell.fill", "sparkles",
+        "person.fill", "fork.knife", "music.note", "tv.fill", "cup.and.saucer.fill",
+    ]
+
     var isDefault: Bool { id == Self.defaultID }
 
-    init(id: String, name: String, icon: String) {
+    init(id: String, name: String, icon: String, color: String? = nil) {
         self.id = id
         self.name = name
         self.icon = icon
+        self.color = color
     }
 
-    enum CodingKeys: String, CodingKey { case id, name, icon }
+    enum CodingKeys: String, CodingKey { case id, name, icon, color }
+
+    /// The chosen color, else gray for Default, indigo for Night and a fixed color per mode.
+    var resolvedColor: AlarmModeColor {
+        if let color, let chosen = AlarmModeColor(rawValue: color) { return chosen }
+        switch id {
+        case Self.defaultID: return .gray
+        case Self.nightID: return .indigo
+        default:
+            let palette: [AlarmModeColor] = [.blue, .orange, .green, .pink, .purple, .teal, .red, .mint, .cyan, .brown]
+            let sum = id.unicodeScalars.reduce(0) { $0 + Int($1.value) }
+            return palette[sum % palette.count]
+        }
+    }
 
     /// A mode needs a non-empty id; a missing or unreadable name or icon is filled in.
     init(from decoder: Decoder) throws {
@@ -36,6 +60,7 @@ struct AlarmMode: Codable, Equatable, Identifiable {
         }
         name = (try? container.decodeIfPresent(String.self, forKey: .name)) ?? id
         icon = (try? container.decodeIfPresent(String.self, forKey: .icon)) ?? "bell"
+        color = try? container.decodeIfPresent(String.self, forKey: .color)
     }
 
     /// Decodes a list of modes, leaving out each one that cannot be read.
@@ -326,12 +351,13 @@ enum AlarmModeEditing {
 
     /// Adds a mode whose levels copy those of `source` in every alarm.
     @discardableResult
-    static func addMode(named name: String, copying source: String = AlarmMode.defaultID,
+    static func addMode(named name: String, icon: String = "bell", color: AlarmModeColor? = nil,
+                        copying source: String = AlarmMode.defaultID,
                         config: inout AlarmConfiguration, alarms: inout [Alarm]) -> AlarmMode?
     {
         var modes = config.allModes
         guard modes.count < AlarmMode.maxCount else { return nil }
-        let mode = AlarmMode(id: UUID().uuidString, name: name, icon: "bell")
+        let mode = AlarmMode(id: UUID().uuidString, name: name, icon: icon, color: color?.rawValue)
         for index in alarms.indices where alarms[index].type != .temporary {
             alarms[index].fillModeLevelsIfMissing(hasNight: config.hasNight)
             var levels: [String: AlarmModeLevel] = [:]
@@ -356,6 +382,15 @@ enum AlarmModeEditing {
         var modes = config.allModes
         guard let index = modes.firstIndex(where: { $0.id == id }) else { return }
         modes[index].name = name
+        config.modes = modes
+    }
+
+    /// Sets a mode's icon and color.
+    static func setAppearance(_ id: String, icon: String, color: AlarmModeColor, config: inout AlarmConfiguration) {
+        var modes = config.allModes
+        guard let index = modes.firstIndex(where: { $0.id == id }) else { return }
+        modes[index].icon = icon
+        modes[index].color = color.rawValue
         config.modes = modes
     }
 

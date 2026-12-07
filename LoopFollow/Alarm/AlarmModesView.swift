@@ -9,7 +9,6 @@ struct AlarmModesView: View {
     @ObservedObject private var modeMonitor = AlarmModeMonitor.shared
 
     @State private var adding = false
-    @State private var nameText = ""
     @State private var deleting: AlarmMode?
 
     private var modes: [AlarmMode] { cfgStore.value.allModes }
@@ -34,7 +33,6 @@ struct AlarmModesView: View {
             if modes.count < AlarmMode.maxCount {
                 Section {
                     Button {
-                        nameText = ""
                         adding = true
                     } label: {
                         Label("Add Mode", systemImage: "plus")
@@ -43,27 +41,24 @@ struct AlarmModesView: View {
             }
         }
         .navigationBarTitle("Modes", displayMode: .inline)
-        .alert("New Mode", isPresented: $adding) {
-            TextField("Name", text: $nameText)
-            Button("Add") { add() }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("The new mode starts with the levels of Default.")
+        .sheet(isPresented: $adding) {
+            NewAlarmModeSheet(existing: modes) { name, icon, color in
+                add(name: name, icon: icon, color: color)
+            }
         }
         .deleteModeAlert(deleting: $deleting, focusModeID: modeMonitor.focusModeID)
     }
 
-    private func add() {
-        guard let name = AlarmModeEditing.trimmedName(nameText) else { return }
+    private func add(name: String, icon: String, color: AlarmModeColor) {
         var config = cfgStore.value
         var alarms = Storage.shared.alarms.value
-        guard AlarmModeEditing.addMode(named: name, config: &config, alarms: &alarms) != nil else { return }
+        guard AlarmModeEditing.addMode(named: name, icon: icon, color: color, config: &config, alarms: &alarms) != nil else { return }
         Storage.shared.alarms.value = alarms
         cfgStore.value = config
     }
 }
 
-/// One mode: its name, each alarm's level in it, and deleting it.
+/// One mode: its name, icon and color, each alarm's level in it, and deleting it.
 struct AlarmModeDetailView: View {
     let modeID: String
 
@@ -83,12 +78,10 @@ struct AlarmModeDetailView: View {
 
     var body: some View {
         Form {
-            Section(footer: mode?.isDefault == true
-                ? Text("Default applies when no Focus selects a mode. It cannot be deleted.") : nil)
-            {
-                TextField("Name", text: $name)
-                    .submitLabel(.done)
-                    .onSubmit(saveName)
+            AlarmModeAppearanceEditor(name: $name, icon: iconBinding, color: colorBinding, onSubmitName: saveName)
+
+            if mode?.isDefault == true {
+                Section(footer: Text("Default applies when no Focus selects a mode. It cannot be deleted.")) {}
             }
 
             if !alarms.isEmpty {
@@ -115,6 +108,21 @@ struct AlarmModeDetailView: View {
         .onAppear { name = mode?.name ?? "" }
         .onDisappear(perform: saveName)
         .deleteModeAlert(deleting: $deleting, focusModeID: modeMonitor.focusModeID) { dismiss() }
+    }
+
+    private var iconBinding: Binding<String> {
+        Binding(get: { mode?.filledIcon ?? "bell.fill" },
+                set: { setAppearance(icon: $0, color: mode?.resolvedColor ?? .gray) })
+    }
+
+    private var colorBinding: Binding<AlarmModeColor> {
+        Binding(get: { mode?.resolvedColor ?? .gray },
+                set: { setAppearance(icon: mode?.filledIcon ?? "bell.fill", color: $0) })
+    }
+
+    private func setAppearance(icon: String, color: AlarmModeColor) {
+        guard mode != nil else { return }
+        AlarmModeEditing.setAppearance(modeID, icon: icon, color: color, config: &cfgStore.value)
     }
 
     private func saveName() {

@@ -48,23 +48,135 @@ struct SettingsValueRow: View {
 }
 
 extension AlarmMode {
-    private static let palette: [Color] = [.blue, .orange, .green, .pink, .purple, .teal, .red, .mint, .cyan, .brown]
-
-    /// The mode's color: gray for Default, indigo for Night, else a fixed color per mode.
-    var tint: Color {
-        switch id {
-        case AlarmMode.defaultID: return .gray
-        case AlarmMode.nightID: return .indigo
-        default:
-            let sum = id.unicodeScalars.reduce(0) { $0 + Int($1.value) }
-            return Self.palette[sum % Self.palette.count]
-        }
-    }
+    /// The mode's color: the chosen one, else gray for Default, indigo for Night and a fixed color per mode.
+    var tint: Color { resolvedColor.color }
 
     /// The filled variant of the mode's symbol when there is one.
     var filledIcon: String {
         let filled = icon.hasSuffix(".fill") ? icon : icon + ".fill"
         return UIImage(systemName: filled) != nil ? filled : icon
+    }
+}
+
+/// A mode's icon on a colored circle, as iOS Focus shows it at the top of a Focus.
+struct AlarmModeBadgeView: View {
+    let symbol: String
+    let color: Color
+    var size: CGFloat = 72
+
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.system(size: size * 0.45, weight: .medium))
+            .foregroundStyle(.white)
+            .frame(width: size, height: size)
+            .background(Circle().fill(color.gradient))
+    }
+}
+
+/// A mode's name, color and icon, laid out like the editor of an iOS Focus.
+struct AlarmModeAppearanceEditor: View {
+    @Binding var name: String
+    @Binding var icon: String
+    @Binding var color: AlarmModeColor
+    var onSubmitName: () -> Void = {}
+
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: 12), count: 5)
+
+    var body: some View {
+        Section {
+            VStack(spacing: 16) {
+                AlarmModeBadgeView(symbol: icon, color: color.color)
+                TextField("Name", text: $name)
+                    .font(.title3.weight(.semibold))
+                    .multilineTextAlignment(.center)
+                    .padding(.vertical, 10)
+                    .background(RoundedRectangle(cornerRadius: 10).fill(Color(.tertiarySystemFill)))
+                    .submitLabel(.done)
+                    .onSubmit(onSubmitName)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 8)
+        }
+
+        Section {
+            LazyVGrid(columns: columns, spacing: 12) {
+                ForEach(AlarmModeColor.choices, id: \.self) { choice in
+                    Button { color = choice } label: {
+                        Circle()
+                            .fill(choice.color)
+                            .frame(width: 36, height: 36)
+                            .padding(4)
+                            .overlay(Circle().strokeBorder(Color.secondary, lineWidth: choice == color ? 2.5 : 0))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(choice.rawValue.capitalized)
+                    .accessibilityAddTraits(choice == color ? .isSelected : [])
+                }
+            }
+            .padding(.vertical, 6)
+        }
+
+        Section {
+            LazyVGrid(columns: columns, spacing: 12) {
+                ForEach(AlarmMode.iconChoices, id: \.self) { symbol in
+                    Button { icon = symbol } label: {
+                        Image(systemName: symbol)
+                            .font(.system(size: 20, weight: .medium))
+                            .foregroundStyle(Color.secondary)
+                            .frame(width: 44, height: 44)
+                            .background(Circle().fill(Color(.tertiarySystemFill)))
+                            .padding(3)
+                            .overlay(Circle().strokeBorder(Color.secondary, lineWidth: symbol == icon ? 2.5 : 0))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(symbol)
+                    .accessibilityAddTraits(symbol == icon ? .isSelected : [])
+                }
+            }
+            .padding(.vertical, 6)
+        }
+    }
+}
+
+/// Names a new mode and picks its icon and color.
+struct NewAlarmModeSheet: View {
+    var onAdd: (String, String, AlarmModeColor) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var name = ""
+    @State private var icon: String
+    @State private var color: AlarmModeColor
+
+    init(existing: [AlarmMode], onAdd: @escaping (String, String, AlarmModeColor) -> Void) {
+        self.onAdd = onAdd
+        let usedIcons = Set(existing.map(\.filledIcon))
+        let usedColors = Set(existing.map(\.resolvedColor))
+        _icon = State(initialValue: AlarmMode.iconChoices.first { !usedIcons.contains($0) } ?? "bell.fill")
+        _color = State(initialValue: AlarmModeColor.choices.first { !usedColors.contains($0) } ?? .blue)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                AlarmModeAppearanceEditor(name: $name, icon: $icon, color: $color)
+                Section(footer: Text("The new mode starts with the levels of Default.")) {}
+            }
+            .navigationTitle("New Mode")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Add") {
+                        guard let trimmed = AlarmModeEditing.trimmedName(name) else { return }
+                        onAdd(trimmed, icon, color)
+                        dismiss()
+                    }
+                    .disabled(AlarmModeEditing.trimmedName(name) == nil)
+                }
+            }
+        }
     }
 }
 

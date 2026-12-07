@@ -181,6 +181,7 @@ struct AlarmListView: View {
                         HStack(spacing: 4) {
                             Image(systemName: mode.filledIcon)
                                 .font(.caption2)
+                                .foregroundStyle(mode.tint)
                             Text("Waiting: not active in \(mode.name)")
                                 .font(.caption)
                         }
