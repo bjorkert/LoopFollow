@@ -195,14 +195,15 @@ struct NewAlarmModeSheet: View {
 /// Explains how to add LoopFollow's filter to an iOS Focus, in the style of Apple's
 /// feature introductions.
 struct FocusSetupSheet: View {
-    /// The Focus page of the Settings app. An undocumented URL that iOS may stop
-    /// supporting; opening it falls back to LoopFollow's page in Settings.
-    static let focusSettingsURL = URL(string: "App-prefs:FOCUS")
+    /// The main page of the Settings app, where Focus is listed. An undocumented URL
+    /// that iOS may stop supporting; opening it falls back to LoopFollow's page in
+    /// Settings. On iOS 26 no URL opens the Focus page itself.
+    static let focusSettingsURL = URL(string: "App-prefs:")
 
     @Environment(\.dismiss) private var dismiss
 
     private let steps: [(symbol: String, text: String)] = [
-        ("moon.fill", "Open Focus in Settings and choose a Focus, such as Sleep."),
+        ("moon.fill", "In Settings, tap Focus and choose a Focus, such as Sleep."),
         ("line.3.horizontal.decrease.circle.fill", "Under Focus Filters, tap Add Filter and choose LoopFollow."),
         ("bell.badge.fill", "Pick the alarm mode for that Focus."),
     ]
