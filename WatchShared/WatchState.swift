@@ -46,6 +46,8 @@ struct WatchState: Codable, Equatable {
     /// G7 readings the sensor marked unreliable (Trio's "Unreliable Glucose" treatments), mg/dL, oldest first:
     /// hollow orange dots, never used as BG; nil from a phone that doesn't send them.
     var unreliable: [WatchReading]? = nil
+    /// The phone's alarm mode while its alarms follow a Focus; nil in Day & Night and from a phone that doesn't send it.
+    var alarmMode: AlarmModeBadge? = nil
 
     func encoded() -> Data? {
         try? JSONEncoder().encode(self)

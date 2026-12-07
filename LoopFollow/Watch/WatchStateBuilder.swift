@@ -73,7 +73,8 @@ enum WatchStateBuilder {
             alarm: currentAlarm(),
             snoozeAllUntil: Storage.shared.alarmConfiguration.value.snoozeUntil.flatMap { $0 > now ? $0 : nil },
             remote: remoteConfig(),
-            unreliable: unreliable
+            unreliable: unreliable,
+            alarmMode: Storage.shared.alarmConfiguration.value.modeBadge(focusModeID: AlarmModeMonitor.focusModeID)
         )
     }
 

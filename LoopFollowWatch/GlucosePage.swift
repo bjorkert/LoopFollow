@@ -58,6 +58,16 @@ struct GlucosePage: View {
                             .fixedSize()
                             .alignmentGuide(.trailing) { $0[.leading] - 4 }
                     }
+                    .overlay(alignment: .leading) {
+                        if let mode = state.alarmMode {
+                            Image(systemName: mode.symbol)
+                                .font(.system(size: 16, weight: .semibold))
+                                .foregroundStyle(mode.tint)
+                                .fixedSize()
+                                .alignmentGuide(.leading) { $0[.trailing] + 6 }
+                                .accessibilityLabel("Alarm mode \(mode.name)")
+                        }
+                    }
                     .padding(.horizontal, 34)
                 Text(WatchFormat.delta(snapshot.delta, unit: snapshot.unit))
                     .font(.title3)
