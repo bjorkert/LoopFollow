@@ -2,6 +2,7 @@
 // AppDelegate.swift
 
 import AVFoundation
+import TipKit
 import UIKit
 import UserNotifications
 
@@ -13,6 +14,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         ExitDiagnostics.shared.start()
         HubClient.shared.observeChanges()
         AlarmModeMonitor.shared.start()
+        try? Tips.configure()
         HubAlarmSnoozeBridge.shared.setHandler { @MainActor alarmID in
             let known = Storage.shared.alarms.value.contains(where: { $0.id == alarmID })
             LogManager.shared.log(category: .alarm, message: "System alarm snooze tapped for \(alarmID) (known=\(known), current=\(Observable.shared.currentAlarm.value?.uuidString ?? "nil"))")
