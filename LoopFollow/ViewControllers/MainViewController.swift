@@ -90,6 +90,8 @@ class MainViewController: UIViewController, UNUserNotificationCenterDelegate {
     var tempTargetGraphData: [DataStructs.tempTargetStruct] = []
     /// G7 readings the sensor marked unreliable (Trio's "Unreliable Glucose" treatments), oldest first: hollow dots.
     var unreliableGraphData: [ShareGlucoseData] = []
+    /// Readings of a G7 waiting to take over (Trio's "Next Sensor Glucose" treatments), oldest first: a second curve.
+    var nextSensorGraphData: [ShareGlucoseData] = []
     var predictionData: [ShareGlucoseData] = []
     var ztPredictionData: [ShareGlucoseData] = []
     var iobPredictionData: [ShareGlucoseData] = []

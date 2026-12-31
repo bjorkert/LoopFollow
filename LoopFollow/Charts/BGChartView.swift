@@ -824,6 +824,10 @@ private struct MainBGChart: View {
         "\(model.pillTimeString(for: point.date))\n⚠︎ not reliable\n\(Localizer.toDisplayUnits(String(Int(point.value))))"
     }
 
+    private func nextSensorPillText(for point: BGChartModel.BGPoint) -> String {
+        "Next sensor\n\(Localizer.toDisplayUnits(String(Int(point.value))))\n\(model.pillTimeString(for: point.date))"
+    }
+
     private func bandPillTexts(at date: Date) -> [String] {
         var texts: [String] = []
         if let band = model.overrides
@@ -954,6 +958,9 @@ private struct MainBGChart: View {
             // the hollow dots the G7 marked unreliable
             for p in model.unreliable {
                 consider(p.date, p.value, unreliablePillText(for: p))
+            }
+            for p in model.nextSensor {
+                consider(p.date, p.value, nextSensorPillText(for: p))
             }
         }
         if best == nil {
@@ -1290,6 +1297,7 @@ private struct BGChartCanvas: View, Equatable {
             coneMarks
             if !isSmall {
                 yesterdayMarks
+                nextSensorMarks
                 // Under the readings, so low BG stays visible above the band.
                 historyOverlayMarks
             }
@@ -1474,6 +1482,20 @@ private struct BGChartCanvas: View, Equatable {
             )
             .foregroundStyle(Color(.systemGray).opacity(0.4))
             .lineStyle(StrokeStyle(lineWidth: 1.5))
+            .interpolationMethod(.linear)
+        }
+    }
+
+    @ChartContentBuilder
+    private var nextSensorMarks: some ChartContent {
+        ForEach(windowedLine(model.nextSensor) { $0.date }) { pt in
+            LineMark(
+                x: .value("time", pt.date),
+                y: .value("bg", pt.value),
+                series: .value("series", "nextSensor")
+            )
+            .foregroundStyle(pt.color)
+            .lineStyle(StrokeStyle(lineWidth: 2))
             .interpolationMethod(.linear)
         }
     }

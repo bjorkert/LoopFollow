@@ -118,6 +118,8 @@ final class BGChartModel: ObservableObject {
     @Published var bg: [BGPoint] = []
     /// G7 readings the sensor marked unreliable: hollow orange dots.
     @Published var unreliable: [BGPoint] = []
+    /// A G7 waiting to take over: teal curve.
+    @Published var nextSensor: [BGPoint] = []
     /// Scrub timeline on the BG cadence; rebuilt together with `bg`.
     private(set) var scrubSlots = BGChartScrubSlots(readingDates: [])
     @Published var bgRuns: [BGRun] = []
@@ -453,6 +455,10 @@ final class BGChartModel: ObservableObject {
         bgRuns = Self.makeRuns(bg)
         unreliable = vc.unreliableGraphData.map {
             BGPoint(date: Date(timeIntervalSince1970: $0.date), value: clampSgv($0.sgv), color: .orange)
+        }
+
+        nextSensor = vc.nextSensorGraphData.map {
+            BGPoint(date: Date(timeIntervalSince1970: $0.date), value: clampSgv($0.sgv), color: .teal)
         }
 
         // Yesterday comparison overlay (#665): already +24h shifted, dimmed gray, no dots.

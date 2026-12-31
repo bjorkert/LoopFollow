@@ -9,6 +9,25 @@ extension MainViewController {
     /// with a warning sign under the BG while it is newer than the last reliable reading. Never alarmed on, counted in
     /// the statistics or used as BG.
     func processNSUnreliableGlucose(entries: [[String: AnyObject]]) {
+        let readings = Self.sensorReadings(from: entries)
+        guard readings.map(\.date) != unreliableGraphData.map(\.date) else { return }
+        unreliableGraphData = readings
+        Observable.shared.unreliableBG.value = readings.last?.sgv
+        Observable.shared.unreliableBGDate.value = readings.last?.date
+        chartModel.rebuild()
+    }
+
+    /// Trio uploads the readings of a G7 waiting to take over as "Next Sensor Glucose" treatments. Drawn as a teal
+    /// curve in the main chart only; never alarmed on, counted in the statistics or used as BG.
+    func processNSNextSensorGlucose(entries: [[String: AnyObject]]) {
+        let readings = Self.sensorReadings(from: entries)
+        guard readings.map(\.date) != nextSensorGraphData.map(\.date) else { return }
+        nextSensorGraphData = readings
+        chartModel.rebuild()
+    }
+
+    /// The glucose of sensor treatments in mg/dL, oldest first.
+    static func sensorReadings(from entries: [[String: AnyObject]]) -> [ShareGlucoseData] {
         var readings: [ShareGlucoseData] = []
         for entry in entries {
             guard let dateString = entry["timestamp"] as? String ?? entry["created_at"] as? String,
@@ -19,11 +38,6 @@ extension MainViewController {
             if let units = entry["units"] as? String, units.lowercased().hasPrefix("mmol") { mgdl *= 18.0182 }
             readings.append(ShareGlucoseData(sgv: Int(mgdl.rounded()), date: date, direction: nil))
         }
-        readings.sort { $0.date < $1.date }
-        guard readings.map(\.date) != unreliableGraphData.map(\.date) else { return }
-        unreliableGraphData = readings
-        Observable.shared.unreliableBG.value = readings.last?.sgv
-        Observable.shared.unreliableBGDate.value = readings.last?.date
-        chartModel.rebuild()
+        return readings.sorted { $0.date < $1.date }
     }
 }
