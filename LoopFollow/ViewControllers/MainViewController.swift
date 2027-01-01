@@ -377,7 +377,10 @@ class MainViewController: UIViewController, UNUserNotificationCenterDelegate {
             Storage.shared.downloadTreatments.$value.removeDuplicates().dropFirst().filter { !$0 }.map { _ in () }.eraseToAnyPublisher()
         )
         .receive(on: DispatchQueue.main)
-        .sink { Observable.shared.treatmentsKnownThroughID.value = nil }
+        .sink {
+            Observable.shared.treatmentsKnownThroughID.value = nil
+            SeenTreatments.shared.sourceChanged()
+        }
         .store(in: &cancellables)
 
         // Trio's running temp basal and idle determination belong to the site and device they were read for.
@@ -651,6 +654,11 @@ class MainViewController: UIViewController, UNUserNotificationCenterDelegate {
         }
     }
 
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        SeenTreatments.shared.homeDisappeared()
+    }
+
     @objc func appMovedToBackground() {
         LogManager.shared.log(
             category: .general,
@@ -806,6 +814,7 @@ class MainViewController: UIViewController, UNUserNotificationCenterDelegate {
         // runMigrationsIfNeeded() will always pass. Catches the case where viewDidLoad
         // ran during a BGAppRefreshTask background launch and deferred migrations.
         runMigrationsIfNeeded()
+        SeenTreatments.shared.appDidBecomeActive()
         HubBundle.shared.startListening()
         HubClient.shared.retryUnregistrationWhileActive()
         Task {
@@ -945,6 +954,7 @@ class MainViewController: UIViewController, UNUserNotificationCenterDelegate {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        SeenTreatments.shared.homeAppeared()
         showHideNSDetails()
 
         // Re-render the graph every time Home appears. The single MainViewController
